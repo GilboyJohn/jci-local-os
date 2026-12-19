@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-mode="demo">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#144ebc" />
+    <meta
+      name="description"
+      content="Run local projects, track money, follow membership and share chapter news."
+    />
+    <title>Chapterdesk · Local organization workspace</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icon-192.png" />
+    <link rel="stylesheet" href="/tokens.css" />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/workspace.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body
+    data-name="Chapterdesk"
+    data-icons="layout-dashboard,folder-open,users,messages-square,settings"
+  >
+    <a href="#main" class="skip">Skip to content</a>
+    <header>
+      <div class="bar">
+        <a class="brand" href="#0"
+          ><img
+            src="/icon-192.png"
+            width="43"
+            height="43"
+            alt=""
+          />Chapterdesk</a
+        >
+        <nav aria-label="Main"></nav>
+        <button id="account" class="secondary">Demo</button>
+      </div>
+    </header>
+    <div id="offline" role="status"></div>
+    <div id="problem" role="alert"></div>
+    <main id="main" tabindex="-1">
+      <p>Loading Chapterdesk…</p>
+      <noscript>Enable JavaScript to open this app.</noscript>
+    </main>
+    <footer>
+      <span>Gilbert John Maskariño · A JCI Davao member project</span
+      ><span id="disclaimer">Fictional demo · Use sample data only</span>
+    </footer>
+    <dialog aria-labelledby="dialog-title"></dialog>
+    <div id="notice" role="status"></div>
+  </body>
+</html>

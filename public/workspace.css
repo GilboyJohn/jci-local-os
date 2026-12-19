@@ -1,0 +1,109 @@
+.orgbar label {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  max-width: 100%;
+  white-space: nowrap;
+}
+.orgbar select {
+  min-width: 8rem;
+  width: auto;
+  font-weight: 700;
+  border-color: #68758c;
+}
+.banner {
+  background: #123e8f;
+  min-height: 225px;
+  position: relative;
+  isolation: isolate;
+  border-radius: 20px;
+  color: white;
+  overflow: hidden;
+  padding: clamp(1.25rem, 3vw, 2.3rem);
+  display: flex;
+  align-items: center;
+}
+.banner > svg {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  max-height: 100%;
+  width: 55%;
+  z-index: -1;
+}
+.banner > .stack {
+  max-width: 50%;
+  gap: 0.7rem;
+}
+.banner .primary {
+  color: #112749;
+  background: white;
+  margin-top: 0.6rem;
+}
+.project {
+  background: #fff;
+  padding: 1.3rem;
+  border-radius: 16px;
+  display: grid;
+  gap: 0.5rem;
+}
+.project h3 {
+  font-size: 1.35rem;
+}
+.project progress {
+  width: 100%;
+  height: 11px;
+  margin-top: 0.5rem;
+  accent-color: #1557cb;
+}
+.split {
+  gap: 3rem;
+}
+.split aside h2 {
+  margin-top: 0.3rem;
+}
+blockquote {
+  margin: 0;
+  border-left: 3px solid var(--accent);
+  padding: 0.55rem 1rem;
+}
+.brand img {
+  border-radius: 12px;
+}
+.panel {
+  border-radius: 15px;
+}
+.orgbar label select {
+  max-width: clamp(10rem, 48vw, 26rem);
+}
+@media (max-width: 700px) {
+  .banner {
+    padding-bottom: 8.6rem;
+  }
+  .banner > .stack {
+    max-width: 100%;
+  }
+  .banner > svg {
+    max-height: 145px;
+    width: 100%;
+  }
+  .orgbar label {
+    justify-content: space-between;
+    width: 100%;
+  }
+  .orgbar select {
+    width: 57%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skyline {
+    animation: rise 0.55s ease-out;
+    transform-origin: bottom;
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(27px);
+      opacity: 0;
+    }
+  }
+}
