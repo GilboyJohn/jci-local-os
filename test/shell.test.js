@@ -5,14 +5,21 @@ import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 
 test('the CDN must leave the public startup module and offline shell intact', () => {
-  const read = (file) => readFileSync(new URL('../public/' + file, import.meta.url), 'utf8')
-  assert.match(read('index.html'), /<script data-cfasync="false" type="module" src="\/app.js">/)
-  assert.match(read('_headers'), /Cache-Control: public, no-cache, no-transform/)
+  const read = (file) =>
+    readFileSync(new URL('../public/' + file, import.meta.url), 'utf8')
+  assert.match(
+    read('index.html'),
+    /<script data-cfasync="false" type="module" src="\/app.js">/,
+  )
+  assert.match(
+    read('_headers'),
+    /Cache-Control: public, no-cache, no-transform/,
+  )
   assert.doesNotMatch(read('_headers'), /unsafe-inline|unsafe-eval/)
 })
 
 test('offline shell is complete, same-origin and excludes API records', async (t) => {
-  const server = createApp()
+  const server = createApp({ shared: false })
   await new Promise((r) => server.listen(0, '127.0.0.1', r))
   t.after(() => server.close())
   const origin = 'http://127.0.0.1:' + server.address().port

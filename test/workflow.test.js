@@ -1,12 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { seed, apply, project } from '../public/model.js'
-const admin = { id: 'demo', staff: true, scope: '*' },
-  guest = { id: 'visitor', staff: false },
-  other = { id: 'other', staff: true, scope: 'unrelated' }
+const admin = { id: 'a1', role: 'admin', staff: true, scope: '*' },
+  guest = { id: null, role: 'guest', staff: false, scope: '' }
 test('chapters are isolated, currency change preserves the ledger', () => {
   const s = seed(),
-    one = { ...admin, scope: 'river' }
+    one = { id: 'o1', role: 'officer', scope: 'river', staff: true }
   assert.deepEqual(
     project(s, one).orgs.map((x) => x.id),
     ['river'],

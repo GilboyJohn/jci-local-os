@@ -475,3 +475,62 @@ dialog::backdrop {
     }
   }
 }
+
+.account-links,
+.identity {
+  display: flex;
+  gap: 0.65rem;
+  margin-block: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.identity {
+  margin-top: 0;
+  flex-direction: column;
+  align-items: start;
+  padding: 1rem;
+  border-radius: 16px;
+  background: var(--soft);
+  overflow-wrap: anywhere;
+}
+.account-note,
+.identity span,
+dialog small {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+dialog [hidden] {
+  display: none;
+}
+dialog {
+  overflow-wrap: anywhere;
+  max-height: 90vh;
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+}
+dialog summary {
+  padding-block: 0.8rem;
+  cursor: pointer;
+}
+dialog .password-toggle {
+  justify-self: start;
+  margin-block: -0.55rem;
+}
+dialog .recovery {
+  font: 1rem/1.45 monospace;
+  resize: vertical;
+  word-break: break-all;
+}
+.access-directory > div {
+  display: grid;
+  gap: 0.35rem;
+  border-bottom: 1px solid var(--line);
+  padding-block: 1rem;
+}
+.access-directory .secondary {
+  justify-self: start;
+}
+.access-directory .account-note:not(:empty) {
+  margin-bottom: 0.3rem;
+}

@@ -20,5 +20,5 @@ jobs:
           package-manager-cache: false
       - name: Verify JavaScript and run tests
         run: |
-          for file in public/*.js server.js; do node --check "$file"; done
+          for file in public/*.js *.js functions/api/*.js; do node --check "$file"; done
           npm test

@@ -1,14 +1,4 @@
-import {
-  str,
-  num,
-  check,
-  pick,
-  day,
-  item,
-  allowed,
-  requireScope,
-  id,
-} from './rules.js'
+import { str, check, pick, day, item, id } from './rules.js'
 
 export const areas = [
   'Community impact',
@@ -124,14 +114,53 @@ export const seed = () => ({
     },
   ],
 })
+
+// Only the authenticated account determines access. Directory titles and dues
+// describe a chapter's roster and never grant privileges to a login.
+function access(s, u) {
+  const none = { root: false, staff: false, orgs: [] }
+  if (!u?.id || !u.scope) return none
+  if (u.scope === '*')
+    return u.staff === true && u.role === 'admin'
+      ? { root: true, staff: true, orgs: s.orgs }
+      : none
+  const officer = u.role === 'officer' && u.staff === true
+  const member = u.role === 'member' && u.staff === false
+  if (!officer && !member) return none
+  const org = s.orgs.find((o) => o.id === u.scope)
+  return org ? { root: false, staff: officer, orgs: [org] } : none
+}
+
+// Keep stable account IDs in storage only, including for replies.
+const message = ({ id, author, text }) => ({ id, author, text })
 export function project(s, u) {
+  const { root, staff, orgs } = access(s, u)
   return {
     revision: s.revision,
-    staff: u.staff,
-    root: allowed(u, '*'),
-    orgs: s.orgs.filter((o) => allowed(u, o.id)),
+    staff,
+    root,
+    orgs: orgs.map((o) => {
+      const posts = o.posts.map((post) => ({
+        ...message(post),
+        replies: post.replies.map(message),
+      }))
+      if (staff) return { ...o, posts }
+      return {
+        id: o.id,
+        name: o.name,
+        country: o.country,
+        projects: o.projects.map(({ id, title, area, stage }) => ({
+          id,
+          title,
+          area,
+          stage,
+        })),
+        posts,
+      }
+    }),
   }
 }
+
 export const digits = (currency) =>
   new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
     .maximumFractionDigits
@@ -150,8 +179,9 @@ export function money(v, c) {
   return amount
 }
 export function apply(s, t, d, u) {
+  const { root, staff, orgs } = access(s, u)
   if (t === 'org') {
-    requireScope(u, '*')
+    check(root, 'Only an administrator can create a chapter.')
     const code = str(d.code, 30)
     check(
       /^[a-z][a-z0-9-]+$/.test(code) && !s.orgs.some((o) => o.id === code),
@@ -168,8 +198,22 @@ export function apply(s, t, d, u) {
     })
     return
   }
-  requireScope(u, d.org)
-  const o = item(s.orgs, d.org)
+  const o = item(orgs, d.org)
+  if (t === 'post' || t === 'reply') {
+    const post = {
+      id: id(),
+      text: str(
+        typeof d.text === 'string' ? d.text.replace(/[\r\n]+/g, ' ') : d.text,
+        500,
+      ),
+      author: str(u.displayName),
+      authorId: u.id,
+    }
+    if (t === 'post') o.posts.unshift({ ...post, replies: [] })
+    else item(o.posts, d.id).replies.push(post)
+    return
+  }
+  check(staff, 'Officer access is required for this chapter.')
   if (t === 'settings') {
     Object.assign(o, {
       name: str(d.name),
@@ -227,27 +271,14 @@ export function apply(s, t, d, u) {
   if (t === 'credit') {
     const m = item(o.members, d.id)
     const activity = pick(d.activity, ['Training', 'Meeting', 'Project'])
-    const log = (m.log ??= [])
     const what = str(d.what)
+    const log = (m.log ??= [])
     check(
       !log.some((l) => l.what === what && l.activity === activity),
       'Already recorded.',
     )
     log.push({ what, activity })
     m.points += activity === 'Project' ? 3 : 1
-    return
-  }
-  if (t === 'post' || t === 'reply') {
-    const post = {
-      id: id(),
-      text: str(
-        typeof d.text === 'string' ? d.text.replace(/[\r\n]+/g, ' ') : d.text,
-        500,
-      ),
-      author: str(d.author),
-    }
-    if (t === 'post') o.posts.unshift({ ...post, replies: [] })
-    else item(o.posts, d.id).replies.push(post)
     return
   }
   check(false)

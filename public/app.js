@@ -1,3 +1,11 @@
+import {
+  login,
+  register,
+  accountClick,
+  accountSubmit,
+  clearDirectory,
+  toggleScope,
+} from './account.js'
 import { seed, apply, project } from './model.js'
 import { icons } from './icons.js'
 import { render, click, submit, change, labels } from './views.js'
@@ -94,7 +102,7 @@ function error(err) {
   if (dialog.open) dialog.querySelector('.error').textContent = msg
   else document.querySelector('#problem').textContent = msg
 }
-async function api(route, body) {
+export async function api(route, body) {
   const r = await fetch('/api/' + route, {
     cache: 'no-store',
     method: body ? 'POST' : 'GET',
@@ -102,18 +110,34 @@ async function api(route, body) {
     body: body ? JSON.stringify(body) : undefined,
   })
   const data = await r.json()
+  if (r.status === 401 && ui.data?.account) {
+    clearDirectory()
+    dialog.close()
+    ui.filter = {}
+    ui.data = null
+    main.replaceChildren()
+    await refresh()
+  }
   if (!r.ok) throw Error(data.error || 'Unable to save. Refresh and try again.')
   return data
 }
 function local() {
   return load(prefs, null) || { ...seed(), revision: 0 }
 }
-const sample = { id: 'demo', scope: '*', staff: true }
+const sample = {
+  id: 'demo',
+  scope: '*',
+  staff: true,
+  role: 'admin',
+  username: 'sample',
+  displayName: 'Demo administrator',
+}
 async function read() {
   return shared ? api('state') : project(local(), sample)
 }
 export async function act(type, values = {}, msg = 'Saved', after) {
   if (ui.busy) return
+  if (shared && !ui.data?.account) return signIn()
   ui.busy = true
   try {
     if (shared)
@@ -164,11 +188,15 @@ export function draw(animate = false, route = false) {
       .join('')
     const account = document.querySelector('#account')
     account.textContent = shared
-      ? ui.data.staff
-        ? 'Sign out'
-        : 'Staff sign in'
+      ? ui.data.account
+        ? 'Account'
+        : 'Sign in'
       : 'Demo'
-    account.dataset.do = shared ? (ui.data.staff ? 'logout' : 'login') : 'about'
+    account.dataset.do = shared
+      ? ui.data.account
+        ? 'account'
+        : 'login'
+      : 'about'
     main.innerHTML = render()
     if (prior)
       main
@@ -190,21 +218,17 @@ export function draw(animate = false, route = false) {
   else paint()
 }
 export function signIn() {
-  modal(
-    'Staff sign in',
-    form(
-      'login',
-      input(
-        'Workspace key',
-        'key',
-        'password',
-        '',
-        'required autocomplete="current-password"',
-      ),
-      'Sign in',
-    ),
-  )
+  login()
 }
+export function signUp() {
+  register()
+}
+dialog.addEventListener('close', () => {
+  if (!dialog.open) {
+    dialog.replaceChildren()
+    clearDirectory()
+  }
+})
 function on(type, handler) {
   document.addEventListener(type, async (ev) => {
     if (type === 'submit' && ev.target.method === 'dialog') return
@@ -227,14 +251,8 @@ on('click', async (ev) => {
   const b = ev.target.closest('[data-do]')
   if (!b) return
   const { do: cmd, id } = b.dataset
-  if (cmd === 'login') return signIn()
-  if (cmd === 'logout') {
-    ui.data = await api('logout', {})
-    ui.filter = {}
-    go(0)
-    return draw()
-  }
-  if (cmd === 'about')
+  if (shared && (await accountClick(cmd, id, b))) return
+  if (cmd === 'about' && !shared)
     return modal(
       'About this demo',
       '<p>Use fictional information only. Changes stay in this browser. Staff tools are open for practice. No external organization receives your entries.</p><p>To install, open your browser menu and choose Install app or Add to Home Screen.</p>' +
@@ -253,15 +271,19 @@ on('click', async (ev) => {
 on('submit', async (ev) => {
   const f = ev.target,
     d = Object.fromEntries(new FormData(f))
-  if (f.dataset.form === 'login') {
-    ui.data = await api('login', d)
-    dialog.close()
-    draw(true)
-    return
+  const submitter = ev.submitter
+  if (submitter) submitter.disabled = true
+  try {
+    if (shared && (await accountSubmit(f.dataset.form, d, f.dataset.id))) return
+    await submit(f.dataset.form, d, f.dataset.id)
+  } finally {
+    if (submitter) submitter.disabled = false
   }
-  await submit(f.dataset.form, d, f.dataset.id)
 })
-on('change', (ev) => change(ev.target))
+on('change', (ev) => {
+  if (ev.target.form?.dataset.form === 'assign') return toggleScope()
+  return change(ev.target)
+})
 addEventListener('hashchange', () => {
   if (dialog.open) dialog.close()
   if (ui.data) draw(true, true)
@@ -280,9 +302,14 @@ async function refresh() {
     if (
       !ui.data ||
       next.revision !== ui.data.revision ||
-      next.staff !== ui.data.staff
+      next.staff !== ui.data.staff ||
+      JSON.stringify(next.account) !== JSON.stringify(ui.data.account)
     ) {
       const prev = ui.data
+      if (prev?.account?.id !== next.account?.id) {
+        clearDirectory()
+        ui.filter = {}
+      }
       ui.data = next
       draw()
       if (
@@ -308,7 +335,15 @@ addEventListener('offline', () => {
     ? 'Offline. Reconnect to save.'
     : 'Offline demo'
 })
-if (shared) setInterval(refresh, 5000)
+if (shared) {
+  setInterval(refresh, 15000)
+  addEventListener('pageshow', (ev) => {
+    if (ev.persisted) location.reload()
+  })
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refresh()
+  })
+}
 if ('serviceWorker' in navigator)
   navigator.serviceWorker
     .register('/sw.js')

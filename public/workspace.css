@@ -3,7 +3,10 @@
   align-items: center;
   gap: 0.8rem;
   max-width: 100%;
-  white-space: nowrap;
+  flex-wrap: wrap;
+}
+.orgbar > strong {
+  min-inline-size: 0;
 }
 .orgbar select {
   min-width: 8rem;
@@ -47,8 +50,34 @@
   display: grid;
   gap: 0.5rem;
 }
+.project h2,
 .project h3 {
   font-size: 1.35rem;
+}
+.project,
+.thread {
+  min-inline-size: 0;
+}
+.banner h1,
+.project :is(h2, h3) {
+  text-wrap: balance;
+}
+.banner :focus-visible {
+  outline-color: #ffd179;
+}
+.access .row {
+  margin-block-start: 0.6rem;
+}
+.access .primary {
+  margin-top: 0;
+}
+.access .secondary {
+  background: transparent;
+  color: inherit;
+  border-color: currentColor;
+}
+.access .secondary:hover {
+  background: #092958;
 }
 .project progress {
   width: 100%;
@@ -62,10 +91,30 @@
 .split aside h2 {
   margin-top: 0.3rem;
 }
-blockquote {
+.thread {
+  display: grid;
+  justify-items: start;
+  gap: 0.35rem;
+}
+.thread button {
+  margin-block-start: 0.6rem;
+}
+.thread ol {
+  margin: 0.4rem 0 0;
+  padding-inline-start: 1rem;
+  list-style: none;
+  border-inline-start: 1px solid var(--line);
+}
+.thread li + li {
+  margin-block-start: 1rem;
+}
+dialog blockquote {
   margin: 0;
-  border-left: 3px solid var(--accent);
-  padding: 0.55rem 1rem;
+  padding-block-end: 0.75rem;
+  border-block-end: 1px solid var(--line);
+}
+dialog blockquote p:not(:empty) {
+  margin-bottom: 0;
 }
 .brand img {
   border-radius: 12px;
@@ -93,6 +142,9 @@ blockquote {
   }
   .orgbar select {
     width: 57%;
+  }
+  .orgbar label select {
+    max-width: 100%;
   }
 }
 @media (prefers-reduced-motion: no-preference) {
