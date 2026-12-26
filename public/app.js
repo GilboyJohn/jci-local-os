@@ -1,3 +1,13 @@
+import { updateTools, reconnect } from './experience.js'
+import {
+  login,
+  register,
+  accountClick,
+  accountSubmit,
+  clearDirectory,
+  renderDirectory,
+  toggleScope,
+} from './account.js'
 import { seed, apply, project } from './model.js'
 import { icons } from './icons.js'
 import { render, click, submit, change, labels } from './views.js'
@@ -76,6 +86,7 @@ export function modal(title, html) {
   const field = dialog.querySelector(
     'input:not([type="hidden"]),select,textarea',
   )
+  dialog.scrollTop = 0
   if (field) field.autofocus = true
   if (!dialog.open) dialog.showModal()
   else (field || dialog.querySelector('button')).focus()
@@ -94,7 +105,7 @@ function error(err) {
   if (dialog.open) dialog.querySelector('.error').textContent = msg
   else document.querySelector('#problem').textContent = msg
 }
-async function api(route, body) {
+export async function api(route, body) {
   const r = await fetch('/api/' + route, {
     cache: 'no-store',
     method: body ? 'POST' : 'GET',
@@ -102,18 +113,38 @@ async function api(route, body) {
     body: body ? JSON.stringify(body) : undefined,
   })
   const data = await r.json()
+  if (r.status === 401 && ui.data?.account) {
+    clearDirectory()
+    dialog.close()
+    ui.filter = {}
+    ui.data = null
+    main.replaceChildren()
+    document.querySelector('#admin-link').hidden = true
+    document.querySelector('#account').textContent = 'Sign in'
+    document.querySelector('#account').dataset.do = 'login'
+    main.innerHTML = reconnect()
+    await refresh(true)
+  }
   if (!r.ok) throw Error(data.error || 'Unable to save. Refresh and try again.')
   return data
 }
 function local() {
   return load(prefs, null) || { ...seed(), revision: 0 }
 }
-const sample = { id: 'demo', scope: '*', staff: true }
+const sample = {
+  id: 'demo',
+  scope: '*',
+  staff: true,
+  role: 'admin',
+  username: 'sample',
+  displayName: 'Demo administrator',
+}
 async function read() {
   return shared ? api('state') : project(local(), sample)
 }
 export async function act(type, values = {}, msg = 'Saved', after) {
   if (ui.busy) return
+  if (shared && !ui.data?.account) return signIn()
   ui.busy = true
   try {
     if (shared)
@@ -155,21 +186,21 @@ export function draw(animate = false, route = false) {
       /^#\d+$/.test(location.hash) && +location.hash.slice(1) < names.length
         ? +location.hash.slice(1)
         : 0
-    document.title = names[ui.page] + ' · ' + document.body.dataset.name
+    const adminPage =
+      location.hash === '#access' && ui.data.account?.role === 'admin'
+    if (!adminPage) clearDirectory()
+    document.title =
+      (adminPage ? 'Manage access' : names[ui.page]) +
+      ' · ' +
+      document.body.dataset.name
     document.querySelector('nav').innerHTML = names
       .map(
         (name, i) =>
-          `<a href="#${i}" ${i === ui.page ? 'aria-current="page"' : ''}>${icon(document.body.dataset.icons.split(',')[i], 18)}<span>${e(name)}</span></a>`,
+          `<a href="#${i}" ${!adminPage && i === ui.page ? 'aria-current="page"' : ''}>${icon(document.body.dataset.icons.split(',')[i], 18)}<span>${e(name)}</span></a>`,
       )
       .join('')
-    const account = document.querySelector('#account')
-    account.textContent = shared
-      ? ui.data.staff
-        ? 'Sign out'
-        : 'Staff sign in'
-      : 'Demo'
-    account.dataset.do = shared ? (ui.data.staff ? 'logout' : 'login') : 'about'
-    main.innerHTML = render()
+    updateTools(adminPage)
+    main.innerHTML = adminPage ? renderDirectory() : render()
     if (prior)
       main
         .querySelector('[name="' + CSS.escape(prior) + '"]')
@@ -190,21 +221,17 @@ export function draw(animate = false, route = false) {
   else paint()
 }
 export function signIn() {
-  modal(
-    'Staff sign in',
-    form(
-      'login',
-      input(
-        'Workspace key',
-        'key',
-        'password',
-        '',
-        'required autocomplete="current-password"',
-      ),
-      'Sign in',
-    ),
-  )
+  login()
 }
+export function signUp() {
+  register()
+}
+dialog.addEventListener('close', () => {
+  if (!dialog.open) {
+    dialog.replaceChildren()
+    if (location.hash !== '#access') clearDirectory()
+  }
+})
 function on(type, handler) {
   document.addEventListener(type, async (ev) => {
     if (type === 'submit' && ev.target.method === 'dialog') return
@@ -227,14 +254,9 @@ on('click', async (ev) => {
   const b = ev.target.closest('[data-do]')
   if (!b) return
   const { do: cmd, id } = b.dataset
-  if (cmd === 'login') return signIn()
-  if (cmd === 'logout') {
-    ui.data = await api('logout', {})
-    ui.filter = {}
-    go(0)
-    return draw()
-  }
-  if (cmd === 'about')
+  if (cmd === 'retry-load') return location.reload()
+  if (shared && (await accountClick(cmd, id, b))) return
+  if (cmd === 'about' && !shared)
     return modal(
       'About this demo',
       '<p>Use fictional information only. Changes stay in this browser. Staff tools are open for practice. No external organization receives your entries.</p><p>To install, open your browser menu and choose Install app or Add to Home Screen.</p>' +
@@ -253,36 +275,49 @@ on('click', async (ev) => {
 on('submit', async (ev) => {
   const f = ev.target,
     d = Object.fromEntries(new FormData(f))
-  if (f.dataset.form === 'login') {
-    ui.data = await api('login', d)
-    dialog.close()
-    draw(true)
-    return
+  const submitter = ev.submitter
+  if (submitter) submitter.disabled = true
+  try {
+    if (shared && (await accountSubmit(f.dataset.form, d, f.dataset.id))) return
+    await submit(f.dataset.form, d, f.dataset.id)
+  } finally {
+    if (submitter) submitter.disabled = false
   }
-  await submit(f.dataset.form, d, f.dataset.id)
 })
-on('change', (ev) => change(ev.target))
+on('change', (ev) => {
+  if (ev.target.form?.dataset.form === 'assign') return toggleScope()
+  return change(ev.target)
+})
 addEventListener('hashchange', () => {
+  document.querySelector('#notice').textContent = ''
   if (dialog.open) dialog.close()
   if (ui.data) draw(true, true)
 })
-async function refresh() {
+async function refresh(force = false) {
   if (
-    document.hidden ||
-    ui.busy ||
-    dialog.open ||
-    document.activeElement?.matches('input,textarea,select') ||
-    main.querySelector('form[data-edited]')
+    !force &&
+    (document.hidden ||
+      ui.busy ||
+      dialog.open ||
+      document.activeElement?.matches('input,textarea,select') ||
+      main.querySelector('form[data-edited]'))
   )
     return
   try {
+    const prior = ui.data
     const next = await read()
+    if (!force && (ui.data !== prior || ui.busy || dialog.open)) return
     if (
       !ui.data ||
       next.revision !== ui.data.revision ||
-      next.staff !== ui.data.staff
+      next.staff !== ui.data.staff ||
+      JSON.stringify(next.account) !== JSON.stringify(ui.data.account)
     ) {
       const prev = ui.data
+      if (prev?.account?.id !== next.account?.id) {
+        clearDirectory()
+        ui.filter = {}
+      }
       ui.data = next
       draw()
       if (
@@ -293,6 +328,7 @@ async function refresh() {
         notify(next.alerts[0].message)
     }
     document.querySelector('#offline').textContent = ''
+    if (!prior) document.querySelector('#problem').textContent = ''
   } catch {
     document.querySelector('#offline').textContent =
       'Offline. Reconnect to refresh shared records.'
@@ -301,14 +337,22 @@ async function refresh() {
 on('input', (ev) => {
   if (ev.target.form) ev.target.form.dataset.edited = 'true'
 })
-addEventListener('storage', refresh)
-addEventListener('online', refresh)
+addEventListener('storage', () => refresh())
+addEventListener('online', () => refresh())
 addEventListener('offline', () => {
   document.querySelector('#offline').textContent = shared
     ? 'Offline. Reconnect to save.'
     : 'Offline demo'
 })
-if (shared) setInterval(refresh, 5000)
+if (shared) {
+  setInterval(refresh, 15000)
+  addEventListener('pageshow', (ev) => {
+    if (ev.persisted) location.reload()
+  })
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refresh()
+  })
+}
 if ('serviceWorker' in navigator)
   navigator.serviceWorker
     .register('/sw.js')
@@ -318,8 +362,7 @@ queueMicrotask(async () => {
     ui.data = await read()
     draw()
   } catch (err) {
-    main.innerHTML =
-      '<h1>Unable to load</h1><p>Reconnect and refresh to load the workspace.</p>'
+    main.innerHTML = reconnect()
     error(err)
   }
 })

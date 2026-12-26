@@ -1,14 +1,26 @@
 <!doctype html>
-<html lang="en" data-mode="demo">
+<html lang="en" data-mode="shared">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
     <meta name="theme-color" content="#144ebc" />
     <meta
       name="description"
       content="Run local projects, track money, follow membership and share chapter news."
     />
     <title>Chapterdesk · Local organization workspace</title>
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Chapterdesk" />
+    <link
+      rel="preload"
+      href="/body.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon-192.png" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
@@ -33,7 +45,28 @@
           />Chapterdesk</a
         >
         <nav aria-label="Main"></nav>
-        <button id="account" class="secondary">Demo</button>
+        <div class="app-tools">
+          <button
+            id="install-app"
+            class="plain"
+            type="button"
+            aria-label="Install app"
+            title="Install app"
+            hidden
+          >
+            Install
+          </button>
+          <a
+            href="#access"
+            id="admin-link"
+            class="plain"
+            aria-label="Access management"
+            title="Manage access"
+            hidden
+            >Access</a
+          >
+          <button id="account" class="secondary" type="button">Sign in</button>
+        </div>
       </div>
     </header>
     <div id="offline" role="status"></div>
@@ -44,7 +77,7 @@
     </main>
     <footer>
       <span>Gilbert John Maskariño · A JCI Davao member project</span
-      ><span id="disclaimer">Fictional demo · Use sample data only</span>
+      ><span id="disclaimer">Shared staging · Fictional data only</span>
     </footer>
     <dialog aria-labelledby="dialog-title"></dialog>
     <div id="notice" role="status"></div>

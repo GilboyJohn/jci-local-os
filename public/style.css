@@ -111,7 +111,7 @@ main,
 footer,
 #problem,
 #offline {
-  width: min(92%, 1320px);
+  width: min(92%, 1200px);
   margin: auto;
 }
 .bar,
@@ -473,5 +473,729 @@ dialog::backdrop {
     from {
       transform: scaleX(0.1);
     }
+  }
+}
+
+.account-links,
+.identity {
+  display: flex;
+  gap: 0.65rem;
+  margin-block: 1rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.identity {
+  margin-top: 0;
+  flex-direction: column;
+  align-items: start;
+  padding: 1rem;
+  border-radius: 16px;
+  background: var(--soft);
+  overflow-wrap: anywhere;
+}
+.account-note,
+.identity span,
+dialog small {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+dialog [hidden] {
+  display: none;
+}
+dialog {
+  overflow-wrap: anywhere;
+  max-height: 90vh;
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+}
+dialog summary {
+  padding-block: 0.8rem;
+  cursor: pointer;
+}
+dialog .password-toggle {
+  justify-self: start;
+  margin-block: -0.55rem;
+}
+dialog .recovery {
+  font: 1rem/1.45 monospace;
+  resize: vertical;
+  word-break: break-all;
+}
+/* Shared account controls and PWA navigation */
+[hidden] {
+  display: none !important;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+::selection {
+  color: var(--text);
+  background: var(--soft);
+}
+input,
+textarea {
+  caret-color: var(--accent);
+}
+body > header {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.bar {
+  min-height: 76px;
+  gap: 1.4rem;
+}
+.brand img {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+.brand {
+  letter-spacing: -0.042em;
+}
+.bar nav {
+  gap: clamp(0.8rem, 1.85vw, 1.8rem);
+  align-self: stretch;
+}
+.bar nav a {
+  font-size: 0.92rem;
+  gap: 0.45rem;
+  line-height: 1.2;
+}
+.bar nav a[aria-current]:after {
+  bottom: -1px;
+}
+.bar nav a[aria-current] {
+  font-weight: 810;
+}
+.app-tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.app-tools > * {
+  font-size: 0.9rem;
+  min-height: 44px;
+  padding: 0.5rem 0.8rem;
+  flex-shrink: 0;
+  gap: 0.45rem;
+}
+#install-app,
+#admin-link {
+  min-width: 44px;
+}
+#admin-link[aria-current] {
+  background: var(--soft);
+  color: var(--text);
+}
+#account {
+  border-radius: 24px;
+  font-weight: 740;
+  background: var(--accent);
+  color: white;
+  padding-inline: 1.06rem;
+}
+#account:hover {
+  filter: brightness(0.92);
+}
+#account[data-do='account'] {
+  padding-left: 0.45rem;
+}
+.user-monogram,
+.directory-initial {
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--text);
+  font-weight: 820;
+  flex: none;
+}
+body > main {
+  padding-block: clamp(1.35rem, 2.7vw, 2.5rem);
+  min-height: calc(100vh - 174px);
+  min-height: calc(100dvh - 174px);
+}
+body > footer {
+  font-size: 0.81rem;
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
+}
+.network-state,
+.access-blank {
+  margin: clamp(2rem, 8vh, 6rem) auto;
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+.network-state p {
+  max-width: 43ch;
+}
+.install-steps h2 {
+  font-size: 1.12rem;
+  margin-bottom: 0.45rem;
+}
+dialog::backdrop {
+  background: rgb(9 20 29 / 0.45);
+}
+dialog:not([open]) {
+  display: none;
+}
+dialog {
+  padding: clamp(1.3rem, 3vw, 2rem);
+  width: min(92vw, 510px);
+}
+dialog h1 {
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 1.95rem);
+  letter-spacing: -0.035em;
+}
+dialog .close {
+  margin: -0.25rem -0.25rem 0 0;
+  border-color: transparent;
+  background: var(--bg);
+}
+dialog .close:hover {
+  background: var(--soft);
+}
+dialog .account-note {
+  font-size: 0.86rem;
+}
+dialog .identity {
+  display: grid;
+  gap: 0.15rem;
+  background: var(--bg);
+  align-items: start;
+  padding: 1.2rem;
+}
+dialog .identity strong {
+  font-size: 1.15rem;
+}
+dialog .identity span:last-child {
+  margin-top: 0.4rem;
+  color: var(--accent);
+  font-weight: 750;
+}
+dialog input:not([type='checkbox']):not([type='radio']),
+dialog select,
+dialog textarea {
+  border-color: var(--muted);
+}
+dialog input:focus-visible,
+dialog select:focus-visible,
+dialog textarea:focus-visible {
+  outline-color: var(--accent);
+  outline-width: 2px;
+  outline-offset: 2px;
+}
+dialog button[data-do='logout'],
+dialog button[data-do='suspend'] {
+  color: #951f3a;
+}
+dialog .primary[data-do='confirm-suspend'] {
+  background: #981e36;
+}
+dialog form[data-form='register'] > small,
+dialog form[data-form='password'] > small,
+dialog form[data-form='recover'] > small {
+  margin-top: -0.5rem;
+  font-size: 0.82rem;
+}
+dialog [data-form='login'] button.primary,
+dialog [data-form='register'] button.primary,
+dialog [data-form='recover'] button.primary {
+  min-height: 50px;
+}
+dialog .account-links {
+  margin-bottom: 0.3rem;
+}
+dialog .account-links + .account-note {
+  margin: 1.2rem 0 0;
+  border-top: 1px solid var(--line);
+  padding-top: 0.9rem;
+}
+dialog .error:not(:empty) {
+  background: #fff1f2;
+  padding: 0.8rem 1rem;
+  border-radius: 10px;
+  margin: 1rem 0 0;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+.access-directory {
+  display: grid;
+  gap: 1.6rem;
+}
+.access-heading h1 {
+  margin-bottom: 0.4rem;
+}
+.access-heading .secondary {
+  border-radius: 24px;
+}
+.directory-tabs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.95rem;
+}
+.directory-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  gap: 0.5rem;
+  font-size: 0.93rem;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 0.6rem 0.95rem;
+  border-radius: 24px;
+}
+.directory-tabs button:hover {
+  color: var(--text);
+  background: var(--soft);
+}
+.directory-tabs button[aria-pressed='true'] {
+  color: white;
+  background: var(--accent);
+}
+.directory-tabs span {
+  font-size: 0.86rem;
+  line-height: 1;
+  padding: 0.24rem 0.38rem;
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 18px;
+}
+.access-shell {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: white;
+}
+#access-feedback:empty {
+  display: none;
+}
+#access-feedback:not(:empty) {
+  padding: 0.7rem 1rem;
+  background: var(--soft);
+  border-radius: 12px;
+  font-weight: 700;
+}
+.access-directory #access-results {
+  min-width: 0;
+}
+.access-directory .directory-search {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding: 1.25rem;
+}
+.directory-search label {
+  flex: 1;
+  min-width: min(100%, 15rem);
+  max-width: 31rem;
+}
+.directory-search input {
+  padding: 0.65rem 0.9rem;
+}
+.access-table {
+  overflow: auto;
+  max-height: 72vh;
+  max-height: 72dvh;
+  overscroll-behavior: contain;
+  border-radius: 0 0 20px 20px;
+}
+.access-table table {
+  width: 100%;
+  border-spacing: 0;
+  border-collapse: separate;
+  text-align: left;
+  table-layout: fixed;
+  font-size: 0.94rem;
+}
+.access-table th,
+.access-table td {
+  vertical-align: middle;
+  padding: 1.1rem 1.3rem;
+  border-top: 1px solid var(--line);
+}
+.access-table thead th {
+  font-size: 0.86rem;
+  background: var(--bg);
+  position: sticky;
+  top: 0;
+  color: var(--muted);
+  z-index: 1;
+  padding-block: 0.8rem;
+}
+.access-table thead th:first-child {
+  width: 30%;
+}
+.access-table th:last-child,
+.access-table td:last-child {
+  text-align: right;
+  width: 19%;
+}
+.access-table tbody tr:hover {
+  background: var(--bg);
+}
+.access-table small {
+  display: block;
+  margin-top: 0.1rem;
+}
+.directory-name {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  font-weight: 760;
+}
+.directory-name > span:last-child {
+  min-width: 0;
+}
+.directory-initial {
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1.05rem;
+}
+.access-state {
+  color: #1f674a;
+  font-weight: 750;
+}
+.state-Requested {
+  color: #864800;
+}
+.state-Suspended {
+  color: #a21340;
+}
+.access-pages {
+  padding: 1rem 1.25rem;
+  border-top: 1px solid var(--line);
+}
+.access-blank {
+  padding: 1rem;
+}
+.access-busy {
+  padding: 2rem 0;
+}
+#access-results[aria-busy='true'] {
+  cursor: progress;
+  opacity: 0.75;
+}
+@media (max-width: 1220px) {
+  #install-app span,
+  #admin-link span {
+    display: none;
+  }
+  .app-tools {
+    gap: 0.25rem;
+  }
+  .bar {
+    gap: 0.75rem;
+  }
+  .bar nav {
+    gap: 1rem;
+  }
+  .bar nav a {
+    font-size: 0.88rem;
+  }
+  .app-tools .plain {
+    padding: 0.5rem;
+  }
+}
+@media (max-width: 1020px) {
+  html {
+    scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+  }
+  .bar {
+    min-height: 68px;
+    padding: 0;
+    gap: 0.4rem;
+    flex-wrap: nowrap;
+  }
+  .bar nav {
+    position: fixed;
+    z-index: 8;
+    inset: auto 0 0 0;
+    display: flex;
+    width: 100%;
+    align-items: stretch;
+    justify-content: center;
+    gap: 0;
+    background: white;
+    border-top: 1px solid var(--line);
+    padding: 0 max(0.25rem, env(safe-area-inset-left, 0px))
+      env(safe-area-inset-bottom, 0px);
+  }
+  .bar nav:has(a:only-child) {
+    display: none;
+  }
+  .bar nav a {
+    position: relative;
+    text-align: center;
+    flex: 1;
+    min-width: 0;
+    max-width: 11rem;
+    padding: 0.65rem 0.18rem 0.7rem;
+    flex-direction: column;
+    justify-content: flex-start;
+    font-size: clamp(0.73rem, 0.61rem + 0.57vw, 0.88rem);
+    gap: 0.35rem;
+    line-height: 1.18;
+    min-height: 66px;
+    font-weight: 680;
+  }
+  .bar nav a:focus-visible {
+    outline-offset: -4px;
+  }
+  .bar nav a svg {
+    width: 21px;
+    height: 21px;
+  }
+  .bar nav a[aria-current]:after {
+    bottom: auto;
+    top: -1px;
+    left: 22%;
+    right: 22%;
+    height: 3px;
+  }
+  body > footer {
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+  }
+  body:has(nav a:only-child) > footer {
+    padding-bottom: calc(1.75rem + env(safe-area-inset-bottom, 0px));
+  }
+  #notice:not(:empty) {
+    bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 2rem);
+    right: 1rem;
+    z-index: 9;
+  }
+  .brand {
+    font-size: 1.3rem;
+    gap: 0.5rem;
+  }
+  .brand img {
+    width: 36px;
+    height: 36px;
+  }
+}
+@media (max-width: 720px) {
+  .access-table {
+    max-height: none;
+    overflow: visible;
+  }
+  .access-table table,
+  .access-table tbody,
+  .access-table tr,
+  .access-table th,
+  .access-table td {
+    display: block;
+  }
+  .access-table thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .access-table tr {
+    padding: 1rem 1.1rem;
+    border-top: 1px solid var(--line);
+  }
+  .access-table th,
+  .access-table td,
+  .access-table td:last-child {
+    width: 100%;
+    text-align: left;
+    border: none;
+    padding: 0.3rem 0;
+  }
+  .access-table td[data-label] {
+    display: grid;
+    grid-template-columns: minmax(5.8rem, 34%) 1fr;
+    gap: 0.35rem;
+  }
+  .access-table td[data-label]:before {
+    content: attr(data-label);
+    font-size: 0.84rem;
+    font-weight: 620;
+    color: var(--muted);
+  }
+  .access-table td[data-label] small {
+    grid-column: 2;
+  }
+  .access-table td button {
+    width: 100%;
+  }
+  .directory-tabs {
+    gap: 0.15rem;
+  }
+  .directory-tabs button {
+    padding: 0.5rem 0.64rem;
+    font-size: 0.85rem;
+  }
+  .access-directory .directory-search {
+    padding: 1rem;
+    gap: 0.5rem;
+  }
+  .directory-search label {
+    min-width: min(100%, 9rem);
+  }
+  .access-directory {
+    gap: 1rem;
+  }
+}
+@media (max-width: 580px) {
+  .bar,
+  body > main,
+  body > footer,
+  #problem,
+  #offline {
+    width: calc(100% - 2rem);
+  }
+  .bar {
+    min-height: 64px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    font-size: 1.21rem;
+  }
+  .brand img {
+    width: 33px;
+    height: 33px;
+    border-radius: 11px;
+  }
+  .app-tools {
+    gap: 0;
+  }
+  #account {
+    gap: 0.36rem;
+    font-size: 0.86rem;
+    padding: 0.4rem 0.8rem;
+  }
+  #account[data-do='account'] {
+    padding: 0.42rem;
+  }
+  #account[data-do='account'] > span:last-child {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  dialog {
+    width: 100%;
+    max-width: none;
+    margin: auto 0 0;
+    padding: 1.3rem 1.25rem max(1.3rem, env(safe-area-inset-bottom, 0px));
+    border-radius: 24px 24px 0 0;
+    max-height: 93vh;
+    max-height: 93dvh;
+  }
+  dialog .account-links {
+    gap: 0.4rem;
+  }
+  dialog .account-links .secondary,
+  dialog .account-links .plain {
+    padding-inline: 0.65rem;
+  }
+}
+@media (max-width: 374px) {
+  .bar {
+    width: calc(100% - 1.25rem);
+  }
+  .bar .brand {
+    font-size: 1.08rem;
+    gap: 0.32rem;
+  }
+  #account[data-do='login'] svg {
+    display: none;
+  }
+  .bar .brand img {
+    width: 30px;
+    height: 30px;
+  }
+  .bar nav a {
+    font-size: 0.71rem;
+  }
+}
+@media (display-mode: standalone) {
+  #install-app {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar nav {
+    view-transition-name: primary-nav;
+  }
+  .app-tools {
+    view-transition-name: account-tools;
+  }
+  dialog[open] {
+    animation: sheet-open 0.24s cubic-bezier(0.2, 0.72, 0.26, 1);
+  }
+  @keyframes sheet-open {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+}
+
+@media (max-width: 540px) {
+  .access-heading {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .access-heading > div {
+    display: contents;
+  }
+  .access-heading h1 {
+    font-size: 1.52rem;
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .access-heading p {
+    grid-column: 1/-1;
+    grid-row: 2;
+    font-size: 0.92rem;
+  }
+  .access-heading .secondary {
+    grid-column: 2;
+    grid-row: 1;
+    padding-inline: 0.75rem;
+    font-size: 0.85rem;
+  }
+  .directory-tabs {
+    gap: 0.24rem;
+  }
+  .directory-tabs button {
+    gap: 0.3rem;
+    font-size: 0.82rem;
+    padding-inline: 0.6rem;
+  }
+  .directory-tabs span {
+    font-size: 0.76rem;
+  }
+  .directory-search input {
+    padding-inline: 0.6rem;
+  }
+  .directory-search .primary {
+    padding-inline: 0.8rem;
+  }
+  .directory-search input::placeholder {
+    font-size: 0.9rem;
   }
 }
