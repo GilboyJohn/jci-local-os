@@ -1,10 +1,11 @@
-const cacheName = 'jci-local-os-v3'
+const cacheName = 'jci-local-os-v4'
 const shell = [
   '/',
   '/tokens.css',
   '/style.css',
   '/workspace.css',
   '/app.js',
+  '/experience.js',
   '/account.js',
   '/views.js',
   '/icons.js',

@@ -2,6 +2,9 @@
 
 ## 0.2.0 · Staging
 
+- Explore chapter activity, project stages, budgets and member participation. Each project distinguishes the ledger balance from the approved budget and expenses.
+- Added a responsive access directory with a history of administrative decisions, PWA shortcuts, installation guidance and an offline retry screen.
+
 - Added registration, sign-in, single-use recovery codes, approval of access requests and session revocation.
 - Added a Pages Functions API backed by D1 and a matching local SQLite runtime. Shared evaluation is now the default.
 - Applicants have no chapter access until approved. Members can participate on their own chapter’s board. Officers maintain one chapter’s roster, projects and finances. A roster title never confers account privileges.

@@ -69,6 +69,15 @@ test('registration, scoped approval, revocation, admin isolation and audit', asy
   const admin = session(await call('login', b.creds))
   const list = async () =>
     (await (await call('users', { query: 'tester' }, admin)).json()).users[0]
+  const directory = async (tab, query = '') =>
+    (await call('users', { tab, query }, admin)).json()
+  assert.equal((await call('users', { tab: 'history' }, a.cookie)).status, 403)
+  assert.equal((await call('users', { tab: 'other' }, admin)).status, 400)
+  const pending = await directory('pending')
+  assert.equal(pending.counts.pending, 1)
+  assert.equal(pending.users.length, 1)
+  assert.equal(pending.users[0].id, a.body.account.id)
+  assert.equal((await directory('all', 'José')).users.length, 2)
   const info = await list()
   assert.equal(info.requestedScope, scope)
   assert.ok(!JSON.stringify(info).includes('verifier'))
@@ -80,6 +89,19 @@ test('registration, scoped approval, revocation, admin isolation and audit', asy
   assert.equal((await call('access', grant, admin)).status, 200)
   assert.equal((await call('access', grant, admin)).status, 409)
   assert.equal((await call('action', {}, a.cookie)).status, 401)
+  assert.equal((await directory('assigned')).users.length, 2)
+  assert.equal((await directory('pending')).users.length, 0)
+  const history = await directory('history', 'tester')
+  assert.equal(history.history[0].reviewer, 'operator')
+  assert.equal(history.history[0].action, 'assign')
+  assert.deepEqual(Object.keys(history.history[0]).sort(), [
+    'action',
+    'at',
+    'reviewer',
+    'role',
+    'scope',
+    'subject',
+  ])
   const promoted = await call('login', a.creds)
   const staff = await promoted.json()
   assert.equal(staff.staff, true)
@@ -90,6 +112,7 @@ test('registration, scoped approval, revocation, admin isolation and audit', asy
       .status,
     200,
   )
+  assert.equal((await directory('suspended')).users.length, 1)
   assert.equal((await call('login', a.creds)).status, 403)
   assert.equal(
     (await (await call('state', undefined, session(promoted))).json()).account,

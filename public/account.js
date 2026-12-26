@@ -46,7 +46,7 @@ const authForm = (id, fields, label) =>
   form(id, fields, label).replace('<form ', '<form method="post" ')
 export function login() {
   modal(
-    'Sign in',
+    'Sign in to ' + e(document.body.dataset.name),
     authForm('login', userField + passwordField() + toggle, 'Sign in') +
       '<div class="account-links">' +
       action('Create account', 'register') +
@@ -149,7 +149,12 @@ function fields(a, admin) {
       a.requestedRole || a.role,
     ) +
     select(
-      'Organization',
+      {
+        Himbing: 'Office',
+        Daloy: 'Facility',
+        Ampon: 'Shelter',
+        Chapterdesk: 'Chapter',
+      }[document.body.dataset.name] || 'Organization',
       'scope',
       locations.map((o) => [o.id, o.name]),
       a.requestedScope || a.scope,
@@ -164,40 +169,145 @@ function requestAccess() {
       back(),
   )
 }
-async function directory() {
-  const result = await api('users', { query, offset: page * 10 })
-  if (!dialog.open || ui.data.account?.role !== 'admin') return
-  people = result.users
-  modal(
-    'Manage access',
-    authForm(
-      'find-users',
-      '<label>Find by username<input type="search" maxlength="32" autocomplete="off" name="query" value="' +
-        e(query) +
-        '"></label>',
-      'Search',
-    ) +
-      '<div class="access-directory">' +
-      (people
-        .map(
-          (a) =>
-            '<div><strong>@' +
-            e(a.username) +
-            '</strong><div>' +
-            (a.disabled ? 'Suspended' : describe(a.role, a.scope)) +
-            '</div>' +
-            requested(a) +
-            (a.role === 'admin' ? '' : action('Review', 'review-user', a.id)) +
-            '</div>',
-        )
-        .join('') || '<p>No matching accounts.</p>') +
-      '</div>' +
-      '<div class="account-links">' +
-      (page ? action('Previous', 'prev-users') : '') +
-      (result.more ? action('Next', 'next-users') : '') +
-      back() +
-      '</div>',
+let tab = 'all',
+  version = 0,
+  latest,
+  failed = false
+const tabs = {
+  all: 'All',
+  pending: 'Requests',
+  assigned: 'Assigned',
+  suspended: 'Suspended',
+  history: 'Activity',
+}
+const accountName = (name) => (name ? '@' + e(name) : 'Removed account')
+function accountRow(a) {
+  const state = a.disabled
+    ? 'Suspended'
+    : a.requestedRole
+      ? 'Requested'
+      : 'Active'
+  return `<tr><th scope="row"><span class="directory-name"><span class="directory-initial" aria-hidden="true">${e(a.displayName.slice(0, 1).toUpperCase())}</span><span>${e(a.displayName)}<small>@${e(a.username)}</small></span></span></th>
+ <td data-label="Current role">${describe(a.role, a.scope)}</td>
+ <td data-label="Access"><span class="access-state state-${state}">${state}</span>${a.requestedRole ? '<small>' + describe(a.requestedRole, a.requestedScope) + '</small>' : ''}</td>
+ <td>${a.role === 'admin' ? '<span class="muted">' + (a.id === ui.data.account.id ? 'You' : 'Administrator') + '</span>' : '<button type="button" data-do="review-user" data-id="' + e(a.id) + '" class="secondary" aria-label="Review @' + e(a.username) + '">Review</button>'}</td></tr>`
+}
+function activityRow(h) {
+  const action = {
+    assign: 'Assigned role',
+    decline: 'Declined request',
+    suspend: 'Suspended',
+    restore: 'Restored',
+  }[h.action]
+  return `<tr><th scope="row">${accountName(h.subject)}</th><td data-label="Action">${e(action)}<small>${describe(h.role, h.scope)}</small></td><td data-label="Administrator">${accountName(h.reviewer)}</td><td data-label="When"><time datetime="${new Date(h.at).toISOString()}">${e(new Date(h.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }))}</time></td></tr>`
+}
+function content() {
+  const history = tab === 'history',
+    rows = history ? latest.history : latest.users
+  if (!rows.length)
+    return (
+      '<div class="access-blank"><h2>' +
+      (query
+        ? 'No matching accounts'
+        : tab === 'pending'
+          ? 'All requests reviewed'
+          : history
+            ? 'No activity yet'
+            : 'No accounts here') +
+      '</h2><p>' +
+      (query
+        ? 'Try a different search.'
+        : history
+          ? 'Role decisions will appear here.'
+          : 'Choose another view to see more accounts.') +
+      '</p>' +
+      action(query ? 'Clear search' : 'Show everyone', 'clear-directory') +
+      '</div>'
+    )
+  const columns = history
+    ? ['Account', 'Decision', 'Administrator', 'When']
+    : ['Account', 'Current role', 'Access', 'Review']
+  return `<div class="access-table" role="region" aria-label="${tabs[tab]}" tabindex="0"><table>
+ <thead><tr>${columns.map((c) => '<th scope="col">' + c + '</th>').join('')}</tr></thead>
+ <tbody>${rows.map(history ? activityRow : accountRow).join('')}</tbody></table></div>`
+}
+function directoryBody() {
+  if (failed)
+    return (
+      '<div class="access-blank"><h2>Couldn’t load accounts</h2><p>Check your connection, then reload the directory.</p>' +
+      action('Try again', 'refresh-directory') +
+      '</div>'
+    )
+  if (!latest)
+    return '<p class="access-busy" role="status">Loading accounts…</p>'
+  const counts = latest.counts
+  return `<div class="directory-tabs" aria-label="Filter accounts" role="group">${Object.entries(
+    tabs,
   )
+    .map(
+      ([key, title]) =>
+        '<button type="button" aria-pressed="' +
+        (key === tab) +
+        '" data-do="access-tab" data-id="' +
+        key +
+        '">' +
+        title +
+        (key !== 'history'
+          ? '<span>' + counts[key === 'all' ? 'total' : key] + '</span>'
+          : '') +
+        '</button>',
+    )
+    .join('')}</div>
+ <div class="access-shell">
+ <form class="directory-search" data-form="find-users" method="post" role="search"><label><span class="sr-only">Find accounts</span><input name="query" maxlength="32" type="search" autocomplete="off" placeholder="${tab === 'history' ? 'Username' : 'Name or username'}" value="${e(query)}"></label><button class="primary">Search</button>${query ? action('Clear', 'clear-directory') : ''}</form>
+ ${content()}
+ ${page || latest.more ? '<div class="between access-pages">' + (page ? action('Previous', 'prev-users') : '') + '<span>Page ' + (page + 1) + '</span>' + (latest.more ? action('Next', 'next-users') : '') + '</div>' : ''}</div>`
+}
+export function renderDirectory() {
+  if (ui.data?.account?.role !== 'admin') return ''
+  if (!latest && !failed) queueMicrotask(directory)
+  return (
+    '<section class="access-directory"><div class="between access-heading"><div><h1>Manage access</h1><p class="muted">Review requests and manage who can work in ' +
+    e(document.body.dataset.name) +
+    '.</p></div>' +
+    action('Refresh', 'refresh-directory') +
+    '</div><div role="status" id="access-feedback"></div><div id="access-results">' +
+    directoryBody() +
+    '</div></section>'
+  )
+}
+async function directory() {
+  const panel = document.querySelector('#access-results')
+  if (!panel || ui.data.account?.role !== 'admin') return
+  const seq = ++version
+  panel.setAttribute('aria-busy', 'true')
+  try {
+    const result = await api('users', { tab, query, offset: page * 10 })
+    if (seq !== version || !panel.isConnected) return
+    if (page > 0 && !result.users?.length && !result.history?.length) {
+      page--
+      return directory()
+    }
+    latest = result
+    people = result.users || []
+    failed = false
+  } catch {
+    if (seq !== version || !panel.isConnected) return
+    failed = true
+    latest = null
+    people = []
+  }
+  const focus = panel.contains(document.activeElement)
+    ? document.activeElement
+    : null
+  panel.innerHTML = directoryBody()
+  panel.removeAttribute('aria-busy')
+  if (focus) {
+    const next = focus.matches('[data-do="access-tab"]')
+      ? panel.querySelector('[aria-pressed=true]')
+      : panel.querySelector('input')
+    next?.focus({ preventScroll: true })
+  }
 }
 function review(a) {
   if (!a) return
@@ -249,10 +359,16 @@ async function update(id, action, values = {}) {
     action,
     ...values,
   })
+  dialog.close()
   await directory()
-  notify('Access updated')
+  const status = document.querySelector('#access-feedback')
+  if (status) status.textContent = 'Access updated.'
 }
 export function clearDirectory() {
+  version++
+  tab = 'all'
+  latest = null
+  failed = false
   people = []
   query = ''
   page = 0
@@ -326,11 +442,27 @@ export async function accountClick(cmd, id, b) {
       break
     }
     case 'directory':
-      clearDirectory()
+      dialog.close()
+      if (location.hash === '#access') await directory()
+      else go('access')
+      break
+    case 'refresh-directory':
+      await directory()
+      break
+    case 'access-tab':
+      if (!Object.hasOwn(tabs, id)) break
+      page = 0
+      tab = id
+      await directory()
+      break
+    case 'clear-directory':
+      if (!query) tab = 'all'
+      query = ''
+      page = 0
       await directory()
       break
     case 'back-users':
-      await directory()
+      dialog.close()
       break
     case 'prev-users':
       page--

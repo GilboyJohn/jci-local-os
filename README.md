@@ -3,7 +3,7 @@
 <p align="center"><strong>Run local projects, track money, follow membership and share chapter news.</strong></p>
 <p align="center"><a href="https://jci.tedxlanang.com">Open staging</a> · <a href="#quickstart">Quickstart</a> · <a href="https://github.com/GilboyJohn/jci-local-os/releases/latest">Latest release</a> · <a href="CONTRIBUTING.md">Contribute</a></p>
 <p align="center"><img src="https://github.com/GilboyJohn/jci-local-os/actions/workflows/verify.yml/badge.svg" alt="Verification status"> <img src="https://img.shields.io/badge/Node.js-24%2B-265c48" alt="Node 24 or newer"> <img src="https://img.shields.io/badge/license-MIT-205781" alt="MIT license"></p>
-<p align="center"><img src="docs/preview.png" width="960" alt="Chapterdesk showing overview with fictional records"></p>
+<p align="center"><img src="docs/preview.png" width="960" alt="Chapterdesk chapter access and sign-in page"></p>
 
 A contribution by **Gilbert John Maskariño** as a member of JCI Davao. This early release is for evaluation with fictional records only.
 
@@ -25,6 +25,14 @@ Open [the local app](http://127.0.0.1:4184). You can also extract the release ZI
 Choose **Sign in → Create account** and save your recovery code. Use fictional information only. The [operator guide](docs/OPERATIONS.md) explains local administrator setup and approval of role requests.
 
 Request member access to River City and have an administrator approve it. Sign back in and post to the board. Compare the member view with the officer’s membership and project tools. An administrator can create a separate chapter under **Setup**.
+
+## Install and navigate
+
+Explore chapter activity, project stages, budgets and member participation. Each project distinguishes the ledger balance from the approved budget and expenses.
+
+Choose **Install** in the header for installation or browser instructions. A phone uses bottom navigation with the same destinations as desktop. The PWA can open its offline screen without a connection. Shared records require connectivity.
+
+Administrators can use **Account → Manage access** to find requests, review assigned roles, manage suspensions and inspect the activity log.
 
 ## Shared evaluation
 

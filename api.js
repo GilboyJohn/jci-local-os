@@ -281,12 +281,53 @@ export async function handle(request, { db, origin, ip, pepper }) {
           : ''
       const offset =
         Number.isSafeInteger(data.offset) && data.offset > 0 ? data.offset : 0
+      const tab = pick(data.tab ?? 'all', [
+        'all',
+        'pending',
+        'assigned',
+        'suspended',
+        'history',
+      ])
+      const counts = await first(`SELECT count(*) AS total,
+        count(requested_role) AS pending,
+        count(CASE WHEN disabled=1 THEN 1 END) AS suspended,
+        count(CASE WHEN scope<>'' AND disabled=0 THEN 1 END) AS assigned
+        FROM accounts`)
+      if (tab === 'history') {
+        const { results } = await stmt(
+          `SELECT a.username AS reviewer, s.username AS subject,
+          h.action,h.role,h.scope,h.at FROM access_history AS h
+          LEFT JOIN accounts AS a ON a.id=h.actor
+          LEFT JOIN accounts AS s ON s.id=h.subject
+          WHERE ?='' OR instr(s.username,?)>0 OR instr(a.username,?)>0
+          ORDER BY h.id DESC LIMIT 11 OFFSET ?`,
+          q,
+          q,
+          q,
+          offset,
+        ).all()
+        return reply({
+          counts,
+          history: results.slice(0, 10),
+          more: results.length > 10,
+        })
+      }
       const { results } = await stmt(
-        'SELECT id,username,display_name,role,scope,disabled,requested_role,requested_scope,version FROM accounts WHERE instr(username,?)>0 ORDER BY requested_role IS NOT NULL DESC, username LIMIT 11 OFFSET ?',
+        `SELECT id,username,display_name,role,scope,disabled,requested_role,requested_scope,version
+        FROM accounts WHERE (instr(username,?)>0 OR instr(lower(display_name),?)>0)
+        AND (?='all' OR (?='pending' AND requested_role IS NOT NULL)
+          OR (?='assigned' AND scope<>'' AND disabled=0) OR (?='suspended' AND disabled=1))
+        ORDER BY requested_role IS NOT NULL DESC, username LIMIT 11 OFFSET ?`,
         q,
+        q,
+        tab,
+        tab,
+        tab,
+        tab,
         offset,
       ).all()
       return reply({
+        counts,
         users: results
           .slice(0, 10)
           .map((row) => ({

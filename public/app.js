@@ -1,9 +1,11 @@
+import { updateTools, reconnect } from './experience.js'
 import {
   login,
   register,
   accountClick,
   accountSubmit,
   clearDirectory,
+  renderDirectory,
   toggleScope,
 } from './account.js'
 import { seed, apply, project } from './model.js'
@@ -84,6 +86,7 @@ export function modal(title, html) {
   const field = dialog.querySelector(
     'input:not([type="hidden"]),select,textarea',
   )
+  dialog.scrollTop = 0
   if (field) field.autofocus = true
   if (!dialog.open) dialog.showModal()
   else (field || dialog.querySelector('button')).focus()
@@ -116,7 +119,11 @@ export async function api(route, body) {
     ui.filter = {}
     ui.data = null
     main.replaceChildren()
-    await refresh()
+    document.querySelector('#admin-link').hidden = true
+    document.querySelector('#account').textContent = 'Sign in'
+    document.querySelector('#account').dataset.do = 'login'
+    main.innerHTML = reconnect()
+    await refresh(true)
   }
   if (!r.ok) throw Error(data.error || 'Unable to save. Refresh and try again.')
   return data
@@ -179,25 +186,21 @@ export function draw(animate = false, route = false) {
       /^#\d+$/.test(location.hash) && +location.hash.slice(1) < names.length
         ? +location.hash.slice(1)
         : 0
-    document.title = names[ui.page] + ' · ' + document.body.dataset.name
+    const adminPage =
+      location.hash === '#access' && ui.data.account?.role === 'admin'
+    if (!adminPage) clearDirectory()
+    document.title =
+      (adminPage ? 'Manage access' : names[ui.page]) +
+      ' · ' +
+      document.body.dataset.name
     document.querySelector('nav').innerHTML = names
       .map(
         (name, i) =>
-          `<a href="#${i}" ${i === ui.page ? 'aria-current="page"' : ''}>${icon(document.body.dataset.icons.split(',')[i], 18)}<span>${e(name)}</span></a>`,
+          `<a href="#${i}" ${!adminPage && i === ui.page ? 'aria-current="page"' : ''}>${icon(document.body.dataset.icons.split(',')[i], 18)}<span>${e(name)}</span></a>`,
       )
       .join('')
-    const account = document.querySelector('#account')
-    account.textContent = shared
-      ? ui.data.account
-        ? 'Account'
-        : 'Sign in'
-      : 'Demo'
-    account.dataset.do = shared
-      ? ui.data.account
-        ? 'account'
-        : 'login'
-      : 'about'
-    main.innerHTML = render()
+    updateTools(adminPage)
+    main.innerHTML = adminPage ? renderDirectory() : render()
     if (prior)
       main
         .querySelector('[name="' + CSS.escape(prior) + '"]')
@@ -226,7 +229,7 @@ export function signUp() {
 dialog.addEventListener('close', () => {
   if (!dialog.open) {
     dialog.replaceChildren()
-    clearDirectory()
+    if (location.hash !== '#access') clearDirectory()
   }
 })
 function on(type, handler) {
@@ -251,6 +254,7 @@ on('click', async (ev) => {
   const b = ev.target.closest('[data-do]')
   if (!b) return
   const { do: cmd, id } = b.dataset
+  if (cmd === 'retry-load') return location.reload()
   if (shared && (await accountClick(cmd, id, b))) return
   if (cmd === 'about' && !shared)
     return modal(
@@ -285,20 +289,24 @@ on('change', (ev) => {
   return change(ev.target)
 })
 addEventListener('hashchange', () => {
+  document.querySelector('#notice').textContent = ''
   if (dialog.open) dialog.close()
   if (ui.data) draw(true, true)
 })
-async function refresh() {
+async function refresh(force = false) {
   if (
-    document.hidden ||
-    ui.busy ||
-    dialog.open ||
-    document.activeElement?.matches('input,textarea,select') ||
-    main.querySelector('form[data-edited]')
+    !force &&
+    (document.hidden ||
+      ui.busy ||
+      dialog.open ||
+      document.activeElement?.matches('input,textarea,select') ||
+      main.querySelector('form[data-edited]'))
   )
     return
   try {
+    const prior = ui.data
     const next = await read()
+    if (!force && (ui.data !== prior || ui.busy || dialog.open)) return
     if (
       !ui.data ||
       next.revision !== ui.data.revision ||
@@ -320,6 +328,7 @@ async function refresh() {
         notify(next.alerts[0].message)
     }
     document.querySelector('#offline').textContent = ''
+    if (!prior) document.querySelector('#problem').textContent = ''
   } catch {
     document.querySelector('#offline').textContent =
       'Offline. Reconnect to refresh shared records.'
@@ -328,8 +337,8 @@ async function refresh() {
 on('input', (ev) => {
   if (ev.target.form) ev.target.form.dataset.edited = 'true'
 })
-addEventListener('storage', refresh)
-addEventListener('online', refresh)
+addEventListener('storage', () => refresh())
+addEventListener('online', () => refresh())
 addEventListener('offline', () => {
   document.querySelector('#offline').textContent = shared
     ? 'Offline. Reconnect to save.'
@@ -353,8 +362,7 @@ queueMicrotask(async () => {
     ui.data = await read()
     draw()
   } catch (err) {
-    main.innerHTML =
-      '<h1>Unable to load</h1><p>Reconnect and refresh to load the workspace.</p>'
+    main.innerHTML = reconnect()
     error(err)
   }
 })

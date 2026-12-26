@@ -7,6 +7,15 @@ import { runInNewContext } from 'node:vm'
 test('the CDN must leave the public startup module and offline shell intact', () => {
   const read = (file) =>
     readFileSync(new URL('../public/' + file, import.meta.url), 'utf8')
+  const manifest = JSON.parse(read('manifest.webmanifest'))
+  assert.equal(manifest.display, 'standalone')
+  assert.equal(manifest.start_url, '/')
+  for (const entry of manifest.shortcuts) {
+    assert.match(entry.url, /^\/#\d+$/)
+    assert.ok(entry.name)
+  }
+  assert.match(read('index.html'), /id="install-app"/)
+  assert.match(read('sw.js'), /\/experience\.js/)
   assert.match(
     read('index.html'),
     /<script data-cfasync="false" type="module" src="\/app.js">/,
