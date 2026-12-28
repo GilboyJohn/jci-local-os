@@ -26,7 +26,7 @@
 
 Chapter officers can record project income and expenses, credit member activity and post updates. Each organization has its own workspace and ledger.
 
-A contribution by **Gilbert John Maskariño** as a member of JCI Davao. This early release is for evaluation with fictional records only.
+[Gilbert John Maskarino](https://github.com/GilboyJohn) contributed Chapterdesk as a member of JCI Davao and maintains the project. This early release is for evaluation with fictional records only.
 
 ## Quickstart
 
