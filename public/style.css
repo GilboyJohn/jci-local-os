@@ -475,3 +475,28 @@ dialog::backdrop {
     }
   }
 }
+
+/* nav-feedback: reinforce selection without moving labels or tap targets. */
+@media (prefers-reduced-motion: no-preference) {
+  nav a svg,
+  .primary svg,
+  .secondary svg {
+    transition: transform 160ms cubic-bezier(0.2, 0.78, 0.3, 1);
+  }
+  nav a[aria-current="page"] svg {
+    transform: translateY(-1px) scale(1.08);
+  }
+  nav a:active svg,
+  .primary:active svg,
+  .secondary:active svg {
+    transform: scale(0.9);
+  }
+  nav a:not([aria-current], :active):focus-visible svg {
+    transform: translateY(-2px);
+  }
+  @media (hover: hover) {
+    nav a:not([aria-current], :active):hover svg {
+      transform: translateY(-2px);
+    }
+  }
+}
