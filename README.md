@@ -43,6 +43,17 @@ Open [the local app](http://127.0.0.1:4184). You can also extract the release ZI
 
 ## Try the workflow
 
+### Find a chapter ledger
+
+Select **River City** and open **Projects** to compare budgets. Choose **Ledger** next to Mangrove restoration to see its entries.
+
+<p align="center">
+  <a href="docs/navigation-feedback.png"><img src="docs/navigation-feedback.png" width="310" alt="Chapterdesk highlights Projects and shows budgets for Mangrove restoration and Young leaders workshop."></a><br>
+  <sub>Each project has a separate Ledger link beside its budget.</sub>
+</p>
+
+Switch sections with a tap or use **Tab** and **Enter**. The selected icon lifts slightly while its label stays in place. With reduced motion enabled, the icon stays still. The underline marks the current section and the focus ring follows the keyboard.
+
 ### Record an expense for the mangrove project
 
 On the **River City** overview, choose **Ledger** under **Mangrove restoration**. The sample grant of ₱37,500 less ₱13,200 for seedlings leaves ₱24,300.
