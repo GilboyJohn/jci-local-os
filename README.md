@@ -43,6 +43,20 @@ Open [the local app](http://127.0.0.1:4184). You can also extract the release ZI
 
 ## Try the workflow
 
+### Switch languages without changing the ledger
+
+**In this checkout** you can use English, Filipino or Spanish before signing in and throughout the workspace. Try these steps with the fictional River City chapter. The hosted demo and previous releases may differ.
+
+1. Choose **Language → Filipino**, then **Miyembro → Magdagdag ng miyembro**. The form shows membership and dues in Filipino. Press **Esc** to return to the button.
+2. Choose **Wika → Español**. Open **Resumen → Libro → Añadir asiento** for Mangrove restoration. Enter a description and try `300,001` for the PHP amount. The form marks the amount and explains the two-decimal limit in Spanish.
+3. Enter `300,00` and choose **Guardar asiento**. Switch **Idioma** back to English. An expense of ₱300 reduces the example balance from ₱24,300 to ₱24,000. Reset the demo before trying the next example.
+
+<p align="center">
+  <a href="docs/member-fil.png"><img src="docs/member-fil.png" width="310" alt="The Filipino member form shows membership and annual dues, with the keyboard focus on the name field."></a>
+  <a href="docs/ledger-es.png"><img src="docs/ledger-es.png" width="310" alt="The Spanish ledger form marks 300,001 as invalid for PHP and explains the two-decimal limit."></a><br>
+  <sub>The selected language applies to form labels, choices and validation. The ledger keeps its original currency.</sub>
+</p>
+
 ### Find a chapter ledger
 
 Select **River City** and open **Projects** to compare budgets. Choose **Ledger** next to Mangrove restoration to see its entries.
@@ -67,14 +81,18 @@ On the **River City** overview, choose **Ledger** under **Mangrove restoration**
 2. The ledger balance drops to **₱24,000**. Close it and check the project card. Expenses have risen to **₱13,500**.
 3. Log training under **Members** and check the ranking. Try a post and reply on **Board**. Under **Setup**, create a second organization and switch chapters to compare their ledgers.
 
-The screenshots show the local demo with fictional records. The [hosted demo](https://jci.tedxlanang.com) may run a newer build.
+The screenshots show the local demo with fictional records. The Projects screenshot includes the ₱300 example expense.
 **Demo → Reset demo data** clears sample records and preferences in this browser. Use your browser’s install menu to add the app to your home screen. The demo shell works offline after caching.
 
 ## Shared evaluation
 
 The optional server provides a central SQLite workspace, server-side permissions, scoped data and revision checks. API responses stay out of the service worker cache. See the [operator guide](docs/OPERATIONS.md) for configuration, storage and data boundaries.
 
-This independent JCI Davao member contribution by Gilbert John Maskariño has no official JCI endorsement or login integration. English, Filipino and Spanish cover navigation and core controls. Some forms, status names and error messages remain in English. The ledger records activity without moving money or performing foreign exchange.
+This independent JCI Davao member contribution by Gilbert John Maskariño has no official JCI endorsement or login integration. English, Filipino and Spanish cover the workspace, sign-in, forms, status labels and validation. Member names, project titles and free text stay as entered. The browser controls its own date picker. The ledger records activity without moving money or performing foreign exchange.
+
+### Check translations
+
+`npm run check` checks the [language catalog](public/messages.js), every supported currency, validation messages and stored identifiers. For the optional [keyboard and layout check](scripts/check-languages.cjs), use Playwright Core and a compatible installed Chromium browser. Set `BROWSER_PATH` to the browser executable, then run `node scripts/check-languages.cjs`. For a matching Playwright WebKit installation, set `WEBKIT=1` and clear `BROWSER_PATH`. The script starts temporary local demos and checks all three languages with fictional records. It prints one success line per language.
 
 ## Documentation
 

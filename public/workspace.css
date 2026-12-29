@@ -3,10 +3,10 @@
   align-items: center;
   gap: 0.8rem;
   max-width: 100%;
-  white-space: nowrap;
+  min-width: 0;
 }
 .orgbar select {
-  min-width: 8rem;
+  min-width: 0;
   width: auto;
   font-weight: 700;
   border-color: #68758c;
@@ -76,6 +76,19 @@ blockquote {
 .orgbar label select {
   max-width: clamp(10rem, 48vw, 26rem);
 }
+/* A translated label can be longer than its value. Allow the column to
+   contract without pushing the language control or modal outside the page. */
+form[data-form],
+form[data-form] label,
+.stack {
+  grid-template-columns: minmax(0, 1fr);
+}
+dialog h1 {
+  text-wrap: balance;
+}
+[aria-invalid='true'] {
+  border-color: #9d1837;
+}
 @media (max-width: 700px) {
   .banner {
     padding-bottom: 8.6rem;
@@ -93,6 +106,7 @@ blockquote {
   }
   .orgbar select {
     width: 57%;
+    flex-shrink: 0;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

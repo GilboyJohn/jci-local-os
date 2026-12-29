@@ -7,7 +7,11 @@ Start with a disposable local workspace and synthetic examples. The static demo 
 3. Run `npm start` from the repository root. Visit `http://127.0.0.1:4184` in a test browser. Choose **Staff sign in** and enter the matching key. Use separate browser profiles for staff and visitors.
 4. Sessions end after eight hours for staff and thirty days for visitors. Signing in or out replaces the browser identity. Guest records remain in the database and cannot be recovered from an expired session.
 
-`river` and `bay` are separate organization keys. Network administrators can create organizations. Each ledger retains its original currency. Expenses are stored in minor units. The demonstration score gives one point for a meeting or training and three for a project. This is a local scoring example.
+`river` and `bay` are separate organization keys. Network administrators can create organizations. The language preference stays in the browser. The same local setting applies to shared sign-in. Changing it leaves persisted organization records and codes untouched. The API returns a stable validation code and numeric parameters alongside the English fallback so older clients still have a readable error.
+
+Use a decimal point without digit grouping for API amounts. The Spanish form also accepts a decimal comma. A PHP amount of `300,00` is submitted as `300.00` and stored as `30000`. JPY and KRW amounts must be whole numbers.
+
+Each ledger retains its original currency. Expenses are stored in minor units. The demonstration score gives one point for a meeting or training and three for a project. This is a local scoring example.
 
 ### Disposable local example
 
@@ -27,6 +31,6 @@ The Node listener is loopback only. For a controlled HTTPS evaluation, configure
 
 ### Before operational use
 
-This independent JCI Davao member contribution by Gilbert John Maskariño has no official JCI endorsement or login integration. English, Filipino and Spanish cover navigation and core controls. Some forms, status names and error messages remain in English. The ledger records activity without moving money or performing foreign exchange.
+This independent JCI Davao member contribution by Gilbert John Maskariño has no official JCI endorsement or login integration. English, Filipino and Spanish cover the workspace, sign-in, forms, status labels and validation. Member names, project titles and free text stay as entered. The browser controls its own date picker. The ledger records activity without moving money or performing foreign exchange.
 
 Replace shared keys with individually revocable accounts, add recovery and audit trails, agree on data retention and operator responsibilities, and exercise backup recovery. Verify permissions, consent, translations where applicable, accessible interaction and installed behavior on target devices.

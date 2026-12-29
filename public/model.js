@@ -1,6 +1,5 @@
 import {
   str,
-  num,
   check,
   pick,
   day,
@@ -23,6 +22,10 @@ export const states = [
   'Active',
   'Inactive',
 ]
+export const dues = ['Pending', 'Paid', 'Waived']
+export const stages = ['Planning', 'In progress', 'Completed']
+export const activities = ['Training', 'Meeting', 'Project']
+export const entryTypes = ['Expense', 'Income']
 export const currencies = [
   'PHP',
   'USD',
@@ -135,6 +138,16 @@ export function project(s, u) {
 export const digits = (currency) =>
   new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions()
     .maximumFractionDigits
+// Format the integer and fractional parts separately so even a balance
+// near MAX_SAFE_INTEGER keeps all its minor units when displayed.
+export function formatMoney(locale, amount, currency) {
+  const fmt = new Intl.NumberFormat(locale, { style: 'currency', currency })
+  const n = fmt.resolvedOptions().maximumFractionDigits
+  if (!n) return fmt.format(amount)
+  const units = String(Math.abs(amount)).padStart(n + 1, '0')
+  const sign = amount < 0 ? '-' : ''
+  return fmt.format(sign + units.slice(0, -n) + '.' + units.slice(-n))
+}
 export function money(v, c) {
   const n = digits(c),
     text = str(v, 14)
@@ -142,11 +155,12 @@ export function money(v, c) {
     new RegExp(
       n ? '^[0-9]{1,9}([.][0-9]{1,' + n + '})?$' : '^[0-9]{1,9}$',
     ).test(text),
-    'Use a positive amount with up to ' + n + ' decimal places.',
+    n ? 'precision' : 'noDecimals',
+    { digits: n },
   )
   const [a, b = ''] = text.split('.')
   const amount = Number(a) * 10 ** n + Number(b.padEnd(n, '0'))
-  check(amount > 0, 'Enter an amount above zero.')
+  check(amount > 0, 'positive')
   return amount
 }
 export function apply(s, t, d, u) {
@@ -155,7 +169,7 @@ export function apply(s, t, d, u) {
     const code = str(d.code, 30)
     check(
       /^[a-z][a-z0-9-]+$/.test(code) && !s.orgs.some((o) => o.id === code),
-      'Choose a unique lowercase chapter code.',
+      'unique',
     )
     s.orgs.push({
       id: code,
@@ -196,21 +210,21 @@ export function apply(s, t, d, u) {
     const entry = {
       amount: money(d.amount, p.currency),
       memo: str(d.memo, 150),
-      type: pick(d.type, ['Income', 'Expense']),
+      type: pick(d.type, entryTypes),
       date: day(d.date),
     }
     check(
       Number.isSafeInteger(
         p.entries.reduce((sum, x) => sum + x.amount, entry.amount),
       ),
-      'Ledger limit reached.',
+      'limit',
     )
     p.entries.unshift(entry)
     return
   }
   if (t === 'phase') {
     const p = item(o.projects, d.id)
-    p.stage = pick(d.stage, ['Planning', 'In progress', 'Completed'])
+    p.stage = pick(d.stage, stages)
     return
   }
   if (t === 'member') {
@@ -218,7 +232,7 @@ export function apply(s, t, d, u) {
     Object.assign(m, {
       name: str(d.name),
       role: str(d.role),
-      dues: pick(d.dues, ['Pending', 'Paid', 'Waived']),
+      dues: pick(d.dues, dues),
       status: pick(d.status, states),
     })
     if (!d.id) o.members.push(m)
@@ -226,12 +240,12 @@ export function apply(s, t, d, u) {
   }
   if (t === 'credit') {
     const m = item(o.members, d.id)
-    const activity = pick(d.activity, ['Training', 'Meeting', 'Project'])
+    const activity = pick(d.activity, activities)
     const log = (m.log ??= [])
     const what = str(d.what)
     check(
       !log.some((l) => l.what === what && l.activity === activity),
-      'Already recorded.',
+      'duplicate',
     )
     log.push({ what, activity })
     m.points += activity === 'Project' ? 3 : 1
