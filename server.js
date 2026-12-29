@@ -5,6 +5,7 @@ import { readFileSync, mkdirSync, readdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { extname } from 'node:path'
 import { seed, project, apply } from './public/model.js'
+import { translate } from './public/messages.js'
 import { Invalid, check } from './public/rules.js'
 const folder = new URL('./public/', import.meta.url)
 const headers = readFileSync(new URL('_headers', folder), 'utf8')
@@ -63,11 +64,13 @@ export function createApp({
       res.writeHead(code, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify(data))
     }
+    const fail = (status, code, values = {}) =>
+      send(status, { error: translate('en', code, values), code, values })
     try {
       const path = req.url.split('?')[0]
       if (req.method === 'GET' && !path.startsWith('/api/')) {
         const name = path === '/' ? 'index.html' : path.slice(1)
-        if (!staticFiles.has(name)) return send(404, { error: 'File missing' })
+        if (!staticFiles.has(name)) return fail(404, 'fileMissing')
         let body = readFileSync(new URL(name, folder))
         if (name === 'index.html' && shared)
           body = body
@@ -83,22 +86,22 @@ export function createApp({
         res.end(body)
         return
       }
-      if (!shared) return send(404, { error: 'Shared mode is off.' })
+      if (!shared) return fail(404, 'modeOff')
       if (
         !['/api/state', '/api/login', '/api/logout', '/api/action'].includes(
           path,
         )
       )
-        return send(404, { error: 'Unknown endpoint.' })
+        return fail(404, 'endpoint')
       if (req.method !== (path === '/api/state' ? 'GET' : 'POST'))
-        return send(405, { error: 'Method not allowed.' })
+        return fail(405, 'method')
       const expected = origin || 'http://127.0.0.1:' + server.address().port
       if (
         req.headers.host !== new URL(expected).host ||
         req.headers['sec-fetch-site'] === 'cross-site' ||
         (req.method === 'POST' && req.headers.origin !== expected)
       )
-        return send(403, { error: 'Origin rejected.' })
+        return fail(403, 'origin')
       const now = Date.now(),
         slot = Math.floor(now / 60000)
       if (slot !== server.slot) {
@@ -110,26 +113,26 @@ export function createApp({
         req.socket.remoteAddress + (path === '/api/login' ? 'login' : 'api')
       counts.set(bucket, (counts.get(bucket) || 0) + 1)
       if (counts.get(bucket) > (path === '/api/login' ? 12 : 300))
-        return send(429, { error: 'Too many requests. Try again in a minute.' })
+        return fail(429, 'rate')
       let data = {}
       if (req.method === 'POST') {
         if (req.headers['content-type']?.split(';')[0] !== 'application/json')
-          return send(415, { error: 'Use JSON.' })
+          return fail(415, 'json')
         const chunks = []
         let size = 0
         for await (const part of req) {
           size += part.length
-          if (size > 16384) return send(413, { error: 'Request too large.' })
+          if (size > 16384) return fail(413, 'size')
           chunks.push(part)
         }
         try {
           data = JSON.parse(Buffer.concat(chunks).toString())
         } catch {
-          return send(400, { error: 'Malformed request.' })
+          return fail(400, 'malformed')
         }
         check(
           data && typeof data === 'object' && !Array.isArray(data),
-          'Invalid form.',
+          'invalidForm',
         )
       }
       const cookie = 'sid4184'
@@ -154,8 +157,7 @@ export function createApp({
         const match = entries.find(
           ([, key]) => typeof data.key === 'string' && same(key, data.key),
         )
-        if (!match)
-          return send(403, { error: 'Workspace key was not accepted.' })
+        if (!match) return fail(403, 'wrongKey')
         user = { id: randomUUID(), scope: match[0], staff: true }
       }
       if (path === '/api/logout')
@@ -181,22 +183,19 @@ export function createApp({
         )
       }
       if (path === '/api/action') {
-        if (!prior)
-          return send(401, { error: 'Session expired. Reload and try again.' })
+        if (!prior) return fail(401, 'expired')
         check(
           data.values &&
             typeof data.values === 'object' &&
             !Array.isArray(data.values),
-          'Invalid input.',
+          'invalidInput',
         )
         db.exec('BEGIN IMMEDIATE')
         try {
           const state = read()
           if (state.revision !== data.revision) {
             db.exec('ROLLBACK')
-            return send(409, {
-              error: 'A newer version is available. Refresh and try again.',
-            })
+            return fail(409, 'conflict')
           }
           apply(state, data.type, data.values, user)
           db.prepare(
@@ -210,8 +209,8 @@ export function createApp({
       }
       send(200, project(read(), user))
     } catch (err) {
-      if (err instanceof Invalid) send(400, { error: err.message })
-      else send(500, { error: 'Unable to complete the request.' })
+      if (err instanceof Invalid) fail(400, err.code, err.values)
+      else fail(500, 'failed')
     }
   })
   server.on('close', () => db.close())

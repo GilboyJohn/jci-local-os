@@ -1,4 +1,6 @@
 import { seed, apply, project } from './model.js'
+import { Invalid } from './rules.js'
+import { language, translate, messages } from './messages.js'
 import { icons } from './icons.js'
 import { render, click, submit, change, labels } from './views.js'
 
@@ -13,11 +15,31 @@ const load = (key, def) => {
     return def
   }
 }
+export const locale = () => document.documentElement.lang
+export const tr = (key, values) => translate(locale(), key, values)
+
+export function setLanguage(code) {
+  document.documentElement.lang = language(code)
+  document.querySelector('.skip').textContent = tr('skip')
+  document.querySelector('nav').setAttribute('aria-label', tr('navigation'))
+  document.querySelector('#credit').textContent = tr('creditLine')
+  document.querySelector('#disclaimer').textContent = tr(
+    shared ? 'shared' : 'fictional',
+  )
+  document.querySelector('#notice').textContent = ''
+  document.querySelector('#problem').textContent = ''
+  const message = document.querySelector('#offline')
+  if (message.dataset.key) message.textContent = tr(message.dataset.key)
+}
+setLanguage(load('lang', 'en'))
+document.querySelector('#loading').textContent = tr('loading')
+document.querySelector('#account').textContent = tr(shared ? 'staff' : 'demo')
+
 export const save = (key, value) => {
   try {
     localStorage.setItem(key, JSON.stringify(value))
   } catch {
-    throw Error('Device storage unavailable. Check your browser settings.')
+    throw new Invalid('storage')
   }
 }
 export const ui = {
@@ -72,7 +94,7 @@ export const today = () =>
     .toISOString()
     .slice(0, 10)
 export function modal(title, html) {
-  dialog.innerHTML = `<form method="dialog"><button class="close" aria-label="Close">${icon('x')}</button></form><h1 id="dialog-title">${e(title)}</h1>${html}<p class="error" role="alert"></p>`
+  dialog.innerHTML = `<form method="dialog"><button class="close" aria-label="${e(tr('close'))}">${icon('x')}</button></form><h1 id="dialog-title">${e(title)}</h1>${html}<p id="dialog-error" class="error" role="alert"></p>`
   const field = dialog.querySelector(
     'input:not([type="hidden"]),select,textarea',
   )
@@ -86,14 +108,75 @@ export function notify(msg) {
   clearTimeout(ui.timer)
   ui.timer = setTimeout(() => (out.textContent = ''), 4300)
 }
-function error(err) {
-  const msg =
-    err instanceof TypeError
-      ? 'Connection interrupted. Check your network and try again.'
-      : err.message
-  if (dialog.open) dialog.querySelector('.error').textContent = msg
-  else document.querySelector('#problem').textContent = msg
+function clearFieldError() {
+  const field = document.querySelector('[aria-invalid="true"]')
+  if (!field) return
+  field.setCustomValidity('')
+  field.removeAttribute('aria-invalid')
+  field.removeAttribute('aria-describedby')
 }
+
+dialog.addEventListener('close', () => {
+  if (dialog.querySelector('[aria-invalid]')) clearFieldError()
+})
+
+function showError(message, field) {
+  clearFieldError()
+  const out = document.getElementById(dialog.open ? 'dialog-error' : 'problem')
+  out.textContent = message
+  if (field) {
+    field.setCustomValidity(message)
+    field.setAttribute('aria-invalid', 'true')
+    field.setAttribute('aria-describedby', out.id)
+    field.focus()
+  }
+}
+
+function error(err) {
+  const code =
+    err instanceof Invalid
+      ? err.code
+      : err instanceof TypeError
+        ? 'network'
+        : 'failed'
+  const target = {
+    precision: '[name=amount], [name=budget]',
+    noDecimals: '[name=amount], [name=budget]',
+    positive: '[name=amount], [name=budget]',
+    unique: '[name=code]',
+    duplicate: '[name=what]',
+    wrongKey: '[name=key]',
+    invalidDate: '[name=date]',
+  }[code]
+  const field = target && (dialog.open ? dialog : main).querySelector(target)
+  showError(tr(code, err.values), field)
+}
+
+// Native required/date constraints still prevent submission. Announce the
+// first invalid field in the workspace language, even on a different OS locale.
+document.addEventListener(
+  'invalid',
+  (event) => {
+    const field = event.target
+    if (!field.form?.dataset.form) return
+    event.preventDefault()
+    if (field !== field.form.querySelector(':invalid')) return
+    showError(
+      field.validity.customError
+        ? field.validationMessage
+        : tr(field.type === 'date' ? 'invalidDate' : 'required'),
+      field,
+    )
+  },
+  true,
+)
+
+function offline(key = '') {
+  const message = document.querySelector('#offline')
+  message.dataset.key = key
+  message.textContent = key ? tr(key) : ''
+}
+
 async function api(route, body) {
   const r = await fetch('/api/' + route, {
     cache: 'no-store',
@@ -102,7 +185,11 @@ async function api(route, body) {
     body: body ? JSON.stringify(body) : undefined,
   })
   const data = await r.json()
-  if (!r.ok) throw Error(data.error || 'Unable to save. Refresh and try again.')
+  if (!r.ok)
+    throw new Invalid(
+      Object.hasOwn(messages, data.code) ? data.code : 'saveFailed',
+      data.values || {},
+    )
   return data
 }
 function local() {
@@ -112,7 +199,7 @@ const sample = { id: 'demo', scope: '*', staff: true }
 async function read() {
   return shared ? api('state') : project(local(), sample)
 }
-export async function act(type, values = {}, msg = 'Saved', after) {
+export async function act(type, values = {}, msg = tr('saved'), after) {
   if (ui.busy) return
   ui.busy = true
   try {
@@ -126,7 +213,7 @@ export async function act(type, values = {}, msg = 'Saved', after) {
       const state = local()
       if (state.revision !== ui.data.revision) {
         ui.data = await read()
-        throw Error('This demo changed in another tab. Review and try again.')
+        throw new Invalid('demoConflict')
       }
       apply(state, type, values, sample)
       state.revision++
@@ -136,7 +223,7 @@ export async function act(type, values = {}, msg = 'Saved', after) {
     if (dialog.open) dialog.close()
     const oldRoute = location.hash
     if (after) after()
-    if (location.hash === oldRoute) draw(true)
+    if (location.hash === oldRoute) await draw(true)
     if (msg) notify(msg)
   } finally {
     ui.busy = false
@@ -145,11 +232,15 @@ export async function act(type, values = {}, msg = 'Saved', after) {
 export function go(n) {
   location.hash = String(n)
 }
-export function draw(animate = false, route = false) {
+export function draw(animate = false, route = false, preserveSettings = false) {
   const paint = () => {
     const focus = document.activeElement
     const prior =
       !route && main.contains(focus) && focus.name ? focus.name : null
+    const trigger = !route && main.contains(focus) && focus.dataset.do
+    const settings =
+      preserveSettings &&
+      main.querySelector('form[data-form="settings"][data-edited]')
     const names = labels()
     ui.page =
       /^#\d+$/.test(location.hash) && +location.hash.slice(1) < names.length
@@ -163,13 +254,24 @@ export function draw(animate = false, route = false) {
       )
       .join('')
     const account = document.querySelector('#account')
-    account.textContent = shared
-      ? ui.data.staff
-        ? 'Sign out'
-        : 'Staff sign in'
-      : 'Demo'
+    account.textContent = tr(
+      shared ? (ui.data.staff ? 'logout' : 'staff') : 'demo',
+    )
     account.dataset.do = shared ? (ui.data.staff ? 'logout' : 'login') : 'about'
     main.innerHTML = render()
+    if (settings) {
+      const next = main.querySelector('form[data-form="settings"]')
+      for (const [name, value] of new FormData(settings))
+        next.elements.namedItem(name).value = value
+      next.dataset.edited = 'true'
+    }
+    if (trigger) {
+      const replacement = [...main.querySelectorAll('[data-do]')].find(
+        (node) =>
+          node.dataset.do === trigger && node.dataset.id === focus.dataset.id,
+      )
+      replacement?.focus({ preventScroll: true })
+    }
     if (prior)
       main
         .querySelector('[name="' + CSS.escape(prior) + '"]')
@@ -184,24 +286,24 @@ export function draw(animate = false, route = false) {
     document.startViewTransition &&
     matchMedia('(prefers-reduced-motion: no-preference)').matches
   )
-    document.startViewTransition(paint).ready.catch((err) => {
+    return document.startViewTransition(paint).ready.catch((err) => {
       if (err.name !== 'AbortError') error(err)
     })
   else paint()
 }
 export function signIn() {
   modal(
-    'Staff sign in',
+    tr('staff'),
     form(
       'login',
       input(
-        'Workspace key',
+        tr('key'),
         'key',
         'password',
         '',
         'required autocomplete="current-password"',
       ),
-      'Sign in',
+      tr('signIn'),
     ),
   )
 }
@@ -209,8 +311,12 @@ function on(type, handler) {
   document.addEventListener(type, async (ev) => {
     if (type === 'submit' && ev.target.method === 'dialog') return
     if (type === 'submit') ev.preventDefault()
-    document.querySelector('#problem').textContent = ''
-    if (dialog.open) dialog.querySelector('.error').textContent = ''
+    if (type === 'input' && ev.target.form?.querySelector('[aria-invalid]'))
+      clearFieldError()
+    if (!document.querySelector('[aria-invalid]')) {
+      document.querySelector('#problem').textContent = ''
+      if (dialog.open) dialog.querySelector('.error').textContent = ''
+    }
     try {
       await handler(ev)
     } catch (err) {
@@ -236,9 +342,9 @@ on('click', async (ev) => {
   }
   if (cmd === 'about')
     return modal(
-      'About this demo',
-      '<p>Use fictional information only. Changes stay in this browser. Staff tools are open for practice. No external organization receives your entries.</p><p>To install, open your browser menu and choose Install app or Add to Home Screen.</p>' +
-        btn('Reset demo data', 'reset', '', 'secondary', 'rotate-ccw'),
+      tr('about'),
+      `<p>${e(tr('demoInfo'))}</p><p>${e(tr('install'))}</p>` +
+        btn(tr('reset'), 'reset', '', 'secondary', 'rotate-ccw'),
     )
   if (cmd === 'reset' && !shared) {
     localStorage.removeItem(prefs)
@@ -292,10 +398,9 @@ async function refresh() {
       )
         notify(next.alerts[0].message)
     }
-    document.querySelector('#offline').textContent = ''
+    offline()
   } catch {
-    document.querySelector('#offline').textContent =
-      'Offline. Reconnect to refresh shared records.'
+    offline('offlineRead')
   }
 }
 on('input', (ev) => {
@@ -304,22 +409,19 @@ on('input', (ev) => {
 addEventListener('storage', refresh)
 addEventListener('online', refresh)
 addEventListener('offline', () => {
-  document.querySelector('#offline').textContent = shared
-    ? 'Offline. Reconnect to save.'
-    : 'Offline demo'
+  offline(shared ? 'offlineSave' : 'offlineDemo')
 })
 if (shared) setInterval(refresh, 5000)
 if ('serviceWorker' in navigator)
   navigator.serviceWorker
     .register('/sw.js')
-    .catch(() => notify('Offline access is unavailable.'))
+    .catch(() => notify(tr('offlineAccess')))
 queueMicrotask(async () => {
   try {
     ui.data = await read()
     draw()
   } catch (err) {
-    main.innerHTML =
-      '<h1>Unable to load</h1><p>Reconnect and refresh to load the workspace.</p>'
+    main.innerHTML = `<h1>${tr('loadFailed')}</h1><p>${tr('reconnect')}</p>`
     error(err)
   }
 })

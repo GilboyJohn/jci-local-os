@@ -1,5 +1,11 @@
 # Chapterdesk releases
 
+## Unreleased
+
+- Localized forms, validation, status labels, dialogs, sign-in and offline notices in English, Filipino and Spanish. Project and member codes stay stable.
+- Accepted decimal commas in Spanish amount fields and preserved unsaved Setup values when switching languages.
+- Added translation, currency, keyboard and narrow layout checks with fictional data.
+
 ## 0.1.0
 
 Run local projects, track money, follow membership and share chapter news.
